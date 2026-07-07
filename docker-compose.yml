@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: aishastore_db_container
+    restart: always
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: "aishastore_db"
+      MYSQL_ROOT_PASSWORD: ""
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: aishastore_pma
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ""
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+
+  web:
+    image: php:8.2-apache
+    container_name: aishastore_web
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: aishastore_db
+      DB_USER: root
+      DB_PASSWORD: ""
+    depends_on:
+      - db
+    # On installe l'extension pdo_mysql pour que PHP puisse se connecter à MySQL
+    command: bash -c "apt-get update && apt-get install -y default-mysql-client && docker-php-ext-install pdo pdo_mysql && apache2-foreground"
+
+volumes:
+  db_data:
